@@ -1078,7 +1078,7 @@ const SUPA_URL='https://ckrxttbnawkclshczsia.supabase.co';
 const SUPA_KEY='sb_publishable_aTVhlY0YD-5BBfI03ZNnsg_MzO_vsIe';
 // ★ 2026-07-13 BT(高松/BUDDICA)は独立Supabase。店舗選択で sb を main/BT に切替（全DB操作が自動ルーティング）。
 const BT_URL='https://ggqugvyskyiblxiycpci.supabase.co';
-const BT_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdncXVndnlza3lpYmx4aXljcGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxMDc3NjksImV4cCI6MjA5MzY4Mzc2OX0.uNhWcBd_Dl5nzemZDQfJ8mQV6iY73MwystGGpTRPC18';
+const BT_KEY='sb_publishable_fI8HYYDFn3Soa4kOMbNCAA_oOxGPPKV';
 const sbMain=supabase.createClient(SUPA_URL,SUPA_KEY);                       // main: 既存storageKey維持
 const sbBT=supabase.createClient(BT_URL,BT_KEY,{auth:{storageKey:'sb-hm-bt'}}); // BT: 別storageKeyでセッション分離
 let sb=sbMain;  // ★アクティブクライアント（selectStoreで切替）

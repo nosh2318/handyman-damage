@@ -1,5 +1,5 @@
 // HANDYMAN 車両チェック Service Worker v8
-const CACHE = 'handyman-damage-v25';
+const CACHE = 'handyman-damage-v26';
 
 self.addEventListener('install', e => {
   // キャッシュはしない（常に最新を取得）

@@ -1155,7 +1155,7 @@ function showStoreLogin(store){
 }
 
 // ===== バージョン管理（GAS監視→Slack通知用） 2026-05-11 ★ =====
-const APP_VERSION='v2.10.4-DAMAGE';
+const APP_VERSION='v2.10.5-DAMAGE';
 setTimeout(async function(){
   try{
     await sb.from('app_settings').upsert({key:'app_version_damage',value:APP_VERSION},{onConflict:'key'});
@@ -2768,7 +2768,17 @@ async function setStatusManual(newStatus){
 }
 
 // ===== 初期登録: 専用画面(#si)を開く =====
-function startInitialRegistration(){
+async function startInitialRegistration(){
+  // ★ 2026-12-29 再発防止①: すでに傷がある車は、今の傷を読み込んだ編集モードで開く（空から始めて0件上書きする事故の防止）
+  try{ await ensureFullDamages(); }catch(e){ showToast('❌ 傷データの読込に失敗: '+(e.message||'').slice(0,40)); return; }
+  const v0=vehiclesCache.find(x=>x.id===currentVehicleId);
+  if(v0&&(v0.current_damages||[]).length>0){
+    siEditMode=true;
+    siReturnScreen='sm';
+    siLocalDamages=(v0.current_damages||[]).map(d=>({...d}));
+    goto('si');
+    return;
+  }
   siEditMode=false;
   siReturnScreen='sm';
   goto('si');
@@ -3485,6 +3495,15 @@ async function siComplete(){
   // ===== 編集モード: current_damagesのみ更新 =====
   if(siEditMode){
     try{
+      // ★ 2026-12-29 再発防止②: 編集で0件にして保存する時は確認（DBに傷がある場合）
+      if(damages.length===0){
+        const _vc=vehiclesCache.find(x=>x.id===currentVehicleId);
+        if((_vc?.current_damages||[]).length>0 && !confirm('傷を0件にして保存します（現在'+_vc.current_damages.length+'件）。全て削除されます。よろしいですか？')){
+          if(btn){btn.textContent=_origLabel;btn.style.pointerEvents='all';}
+          clearTimeout(_watchdog);
+          return;
+        }
+      }
       const now=new Date().toISOString();
       const{error}=await sb.from('vehicle_twins').update(_autoSharePatch({
         current_damages:damages,
@@ -3511,6 +3530,16 @@ async function siComplete(){
 
   // ===== 初期登録モード: check_event作成 + upsert =====
   try{
+    // ★ 2026-12-29 再発防止②: DBに傷が1件でもある車は、初期登録で上書きしない（札幌3381 全件初期化事故）
+    const{data:_ex,error:_exErr}=await sb.from('vehicle_twins').select('current_damages').eq('id',currentVehicleId).maybeSingle();
+    if(_exErr) throw _exErr;
+    const _exN=((_ex&&_ex.current_damages)||[]).length;
+    if(_exN>0){
+      showToast('⛔ この車は傷が'+_exN+'件登録済みです。初期登録では上書きできません（傷の編集から保存してください）');
+      if(btn){btn.textContent=_origLabel;btn.style.pointerEvents='all';}
+      clearTimeout(_watchdog);
+      return;
+    }
     const now=new Date().toISOString();
     const{data:ev,error:evErr}=await sb.from('check_events').insert({
       vehicle_id:currentVehicleId,
